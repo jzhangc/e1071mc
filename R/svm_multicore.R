@@ -69,6 +69,8 @@ function (x,
           probability    = FALSE,
           fitted         = TRUE,
           n_cores        = NULL,
+          stratify       = FALSE,
+          sampleIds      = NULL,
              ...,
           subset,
           na.action = na.omit)
@@ -149,7 +151,8 @@ function (x,
             cachesize = cachesize, tolerance = tolerance, epsilon = epsilon,
             shrinking = shrinking, probability = probability,
             n_cores = n_cores, cross = cross,
-            subset = subset, na.action = na.action
+            subset = subset, na.action = na.action,
+            stratify = stratify, sampleIds = sampleIds
             )
         if (type.i > 2) {
             final.model$MSE         <- cv$results
@@ -187,15 +190,21 @@ function (x,
 function (x, y, type.res, scale, kernel, degree, gamma, coef0,
            cost, nu, class.weights, cachesize, tolerance, epsilon, shrinking,
            probability, n_cores, cross,
-           subset, na.action)
+           subset, na.action, stratify = FALSE, sampleIds = NULL)
 {
     # Replicate svm.default's preprocessing (subsetting, NA, global scaling)
     # so the CV runs on the same scaled data the base package would use.
+    # sampleIds is forwarded so it can be filtered to the post-NA rows *inside*
+    # preprocess, where the removed rows are known (na.omit's "na.action"
+    # attribute on the data frame result); from xs alone the alignment cannot
+    # be recovered (a column subset such as df[,-1] drops the attribute).
     pp <- .svm_mc_preprocess(x = x, y = y, scale = scale, type.res = type.res,
-                             subset = subset, na.action = na.action)
+                             subset = subset, na.action = na.action,
+                             sampleIds = sampleIds)
     xs  <- pp$x
     ys  <- pp$y
     ysc <- pp$y.scale
+    sids <- pp$sampleIds
     type.i <- pmatch(type.res, c("C-classification","nu-classification",
                                  "one-classification","eps-regression",
                                  "nu-regression"), 99) - 1
@@ -204,7 +213,11 @@ function (x, y, type.res, scale, kernel, degree, gamma, coef0,
     if (cross > n)
         stop(sQuote("cross"), " cannot exceed the number of observations!")
 
-    fold.id <- 1L + ((0L:(n - 1L)) %% cross)
+    # Fold assignment is now stratified / group-aware (no single-class fold,
+    # no split group).  The default (stratify = FALSE, sampleIds = NULL) is the
+    # legacy contiguous split as.integer(cut(1:n, breaks = cross)).
+    fold.id <- .svm_mc_assign_folds(n, cross, y = ys, sampleIds = sids,
+                stratify = stratify, regression = type.i > 2)
 
     # Per-fold training arguments.  scale is FALSE because xs is already
     # globally scaled; everything else is forwarded unchanged.
@@ -296,7 +309,8 @@ function (x, y, type.res, scale, kernel, degree, gamma, coef0,
 # same (possibly scaled) units svm.default feeds to the C code.
 #
 .svm_mc_preprocess <-
-function (x, y = NULL, scale = TRUE, type.res, subset, na.action)
+function (x, y = NULL, scale = TRUE, type.res, subset, na.action,
+          sampleIds = NULL)
 {
     x <- as.matrix(x)
     if (length(scale) == 1)
@@ -305,13 +319,30 @@ function (x, y = NULL, scale = TRUE, type.res, subset, na.action)
     if (!missing(subset)) {
         x <- x[subset, ]
         y <- y[subset]
+        if (!is.null(sampleIds))
+            sampleIds <- sampleIds[subset]
       }
+    if (!is.null(sampleIds) && length(sampleIds) != nrow(x))
+        stop("sampleIds must have the same length as the number of",
+             " rows in x (", nrow(x), ").")
     if (is.null(y)) {
+        # na.omit on a matrix sets no "na.action" attribute, so compute the
+        # removed rows directly: na.omit / na.exclude drop exactly the rows
+        # that are not complete cases.
+        na.ids <- if (!is.null(sampleIds)) which(!complete.cases(x)) else NULL
         x <- na.action(x)
+        if (!is.null(na.ids) && length(na.ids) > 0L)
+            sampleIds <- sampleIds[-na.ids]
       } else {
         df <- na.action(data.frame(y, x, check.names = FALSE))
+        # na.omit records the removed row indices in the "na.action" attribute
+        # of the data frame result (x itself is a plain matrix and never
+        # carries it), so read it from df after na.action has run.
+        na.ids <- if (!is.null(sampleIds)) attr(df, "na.action")
         y  <- df[, 1]
         x  <- as.matrix(df[, -1, drop = FALSE], rownames.force = TRUE)
+        if (!is.null(na.ids))
+            sampleIds <- sampleIds[-na.ids]
       }
 
     y.scale <- NULL
@@ -345,7 +376,7 @@ function (x, y = NULL, scale = TRUE, type.res, subset, na.action)
           }
       }
 
-    list(x = x, y = y, y.scale = y.scale)
+    list(x = x, y = y, y.scale = y.scale, sampleIds = sampleIds)
 }
 
 predict.svm_multicore <-

@@ -88,8 +88,20 @@ function (METHOD, train.x, train.y = NULL, data = list(),
         if (tunecontrol$cross == 1)
             stop(sQuote("cross"), " must be greater than 1!")
     }
-    train.ind <- if (tunecontrol$sampling == "cross")
-        tapply(1:n, cut(1:n, breaks = tunecontrol$cross), function(x) perm.ind[-x])
+    # Identical to tune(): the default fold_id is the legacy contiguous split
+    # as.integer(cut(1:n, breaks = k)) (no RNG); perm.ind is the only RNG draw
+    # on that path, so the fast (n_cores <= 1, which defers to tune()) and
+    # parallel (n_cores > 1) paths draw identical folds.  stratify / sampleIds
+    # draw RNG only in the parent, before mclapply, preserving serial/parallel
+    # parity.
+    train.ind <- if (tunecontrol$sampling == "cross") {
+        fold_id <- .svm_mc_assign_folds(n, tunecontrol$cross, y = train.y,
+                    sampleIds = tunecontrol$sampleIds,
+                    stratify = tunecontrol$stratify,
+                    regression = !is.null(train.y) && !is.factor(train.y))
+        tapply(seq_len(n), factor(fold_id, levels = 1:tunecontrol$cross),
+               function(x) perm.ind[-x])
+    }
     else if (tunecontrol$sampling == "fix")
         list(perm.ind[1:trunc(n * tunecontrol$fix)])
     else ## bootstrap

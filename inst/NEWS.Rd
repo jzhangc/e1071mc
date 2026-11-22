@@ -2,6 +2,30 @@
 \title{News for Package \pkg{e1071}}
 \newcommand{\cpkg}{\href{https://CRAN.R-project.org/package=#1}{\pkg{#1}}}
 
+\section{Changes in version 1.7-18}{
+\itemize{
+     \item add \code{stratify} and \code{sampleIds} to
+       \code{tune.control()}, \code{tune()}, \code{tune_mc()} and
+       \code{svm_mc()} (and \code{svm_mc.default}), together with the new
+       shared helper \code{.svm_mc_assign_folds()}. The inner-tuning CV and
+       the final-model CV in \code{svm_mc()} are now
+       \emph{non-leakage-capable}: \code{stratify = TRUE} gives
+       class-balanced folds for classification (no single-class fold), and
+       \code{sampleIds} gives group-aware folds for repeated-measures /
+       repeated samples (rows sharing an id are never split across folds;
+       classification uses a group-level stratified assignment, regression a
+       variance-minimising greedy one).
+     \item Backward compatible: the default (\code{stratify = FALSE},
+       \code{sampleIds = NULL}) reproduces the legacy contiguous
+       \code{cut(1:n, breaks = k)} folds exactly (no RNG on that path), so
+       unstratified results are unchanged. Serial (\code{n_cores <= 1}, via
+       \code{tune()}) and parallel (\code{n_cores > 1}, \code{tune_mc()})
+       draw identical folds under a fixed seed.
+     \item Note that group-aware CV can inflate RMSE / lower accuracy
+       relative to sample-level CV; that is the correct non-leakage
+       estimate, not a bug.
+     }
+ }
 \section{Changes in version 1.7-17}{
 \itemize{
      \item fix author url in vignettes
@@ -15,7 +39,7 @@
        \code{"tune_mc"} class. Results are identical to the serial
        \code{tune()} (up to floating-point summation order).
      }
-}
+ }
 \section{Changes in version 1.7-16}{
   \itemize{
     \item fix bug in svmdoc vignette
