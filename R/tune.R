@@ -8,9 +8,11 @@ tune.control <- function(random = FALSE,
                          fix = 2 / 3,
                          nboot = 10,
                          boot.size = 9 / 10,
-                         best.model = TRUE,
-                         performances = TRUE,
-                         error.fun = NULL) {
+                          best.model = TRUE,
+                          performances = TRUE,
+                          error.fun = NULL,
+                          stratify = FALSE,
+                          sampleIds = NULL) {
     structure(list(random = random,
                    nrepeat = nrepeat,
                    repeat.aggregate = repeat.aggregate,
@@ -23,7 +25,9 @@ tune.control <- function(random = FALSE,
                    boot.size = boot.size,
                    best.model = best.model,
                    performances = performances,
-		   error.fun = error.fun
+ 		   error.fun = error.fun,
+                   stratify = stratify,
+                   sampleIds = sampleIds
                    ),
               class = "tune.control"
               )
@@ -75,8 +79,19 @@ tune <- function(METHOD, train.x, train.y = NULL, data = list(),
         if (tunecontrol$cross == 1)
             stop(sQuote("cross"), " must be greater than 1!")
     }
-    train.ind <- if (tunecontrol$sampling == "cross")
-        tapply(1:n, cut(1:n, breaks = tunecontrol$cross), function(x) perm.ind[-x])
+    # The default (stratify = FALSE, sampleIds = NULL) fold_id is the legacy
+    # contiguous split as.integer(cut(1:n, breaks = k)) -- no RNG.  perm.ind
+    # (drawn once above) is the only RNG draw on that path, so serial tune()
+    # and parallel tune_mc() draw identical folds (serial/parallel parity).
+    # stratify / sampleIds consume RNG only in the parent, before any mclapply.
+    train.ind <- if (tunecontrol$sampling == "cross") {
+        fold_id <- .svm_mc_assign_folds(n, tunecontrol$cross, y = train.y,
+                    sampleIds = tunecontrol$sampleIds,
+                    stratify = tunecontrol$stratify,
+                    regression = !is.null(train.y) && !is.factor(train.y))
+        tapply(seq_len(n), factor(fold_id, levels = 1:tunecontrol$cross),
+               function(x) perm.ind[-x])
+    }
     else if (tunecontrol$sampling == "fix")
         list(perm.ind[1:trunc(n * tunecontrol$fix)])
     else ## bootstrap

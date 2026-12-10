@@ -19,7 +19,8 @@ cross-validation folds and predictions in parallel using
  gamma = if (is.vector(x)) 1 else 1 / ncol(x), coef0 = 0, cost = 1,
  nu = 0.5, class.weights = NULL, cachesize = 40, tolerance = 0.001,
  epsilon = 0.1, shrinking = TRUE, cross = 0, probability = FALSE,
- fitted = TRUE, n_cores = NULL, ..., subset, na.action = na.omit)
+ fitted = TRUE, n_cores = NULL, stratify = FALSE, sampleIds = NULL,
+ ..., subset, na.action = na.omit)
 
 \method{predict}{svm_multicore}(object, newdata,
  decision.values = FALSE, probability = FALSE,
@@ -67,6 +68,21 @@ cross-validation folds and predictions in parallel using
       probability predictions.}
     \item{fitted}{logical indicating whether the fitted values should be
       computed and included in the model or not (default: \code{TRUE}).}
+    \item{stratify}{logical. If \code{TRUE} and the response is a factor,
+      the \code{cross}-fold CV is stratified on the class level (within each
+      level members are spread across folds so every fold keeps the overall
+      class proportion), which prevents single-class folds on imbalanced
+      data. Only meaningful when \code{cross > 0}; ignored otherwise.
+      Default is \code{FALSE}, reproducing the legacy contiguous split
+      exactly.}
+    \item{sampleIds}{optional vector of group / repeated-measures
+      identifiers, one per row, with length equal to the number of rows of
+      \code{x} (before NA removal). When supplied (overrides
+      \code{stratify}), the \code{cross}-fold CV is group-aware: rows
+      sharing an id are never split across folds (classification uses a
+      group-level stratified assignment, regression a variance-minimising
+      greedy assignment of group means). \code{NA}s in \code{x} are removed
+      first and \code{sampleIds} is aligned to the kept rows.}
     \item{n_cores}{the number of parallel workers to use. Defaults to
       \code{detectCores() - 1} from package \pkg{parallel}. A value
       \code{<= 1} disables parallelism (results are then computed exactly as by

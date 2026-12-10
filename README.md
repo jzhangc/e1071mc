@@ -372,15 +372,18 @@ The following checks are what to verify after a build:
 
 ## Version Log
 
-`e1071mc` is a fork of the CRAN `e1071` package that adds multicore
-/ OpenMP parallelism. The rows below aggregate the dated build
-versions (e.g. `1.7-17-1-20260822` … `1.7-17-1-20260823`) into their
-release `1.7-17-x`; dates are the range of build dates in each cycle.
+`e1071mc` is a fork of the CRAN `e1071` package (upstream base
+**1.7-17**, 2025-12-18) that adds multicore / OpenMP parallelism.
+Dates below are the update (release) dates of each version.
 
 | Version | Date | Notes |
 | --- | --- | --- |
-| 1.7-17-2 | 2026-08-23 to 2026-08-24 | • Added `tune_mc()`, a multicore variant of `tune()` that parallelises the parameter grid via `parallel::mclapply` (one process per parameter combination), mirroring `svm_mc`<br>• Added a quantitative `tune_mc()` assessment to the Performance section (measured benchmarks: a 24-combination grid with `n = 4000`, 10 features, 5-fold CV; up to ~5.9× speed-up at 8 cores on a 12-core machine)<br>• `Version` and `DESCRIPTION` metadata updated |
-| 1.7-17-1 | 2026-08-22 to 2026-08-23 | • Initial multicore implementation: `svm_mc()` (parallel k-fold CV via `parallel::mclapply`) and `predict.svm_multicore()` (C-level OpenMP), with `#pragma omp` parallelism in `src/Rsvm.c` (`svmpredict` per-row loops) and `src/svm.cpp` (SMO per-iteration gradient / `G_bar` updates and RBF `x_square` pre-compute)<br>• README rewritten to reflect C-level OpenMP prediction, C indentation normalised, tarball filename corrected, `man/svm_mc.Rd` `\emdash` macro fixed<br>• `Version` and `DESCRIPTION` metadata updated |
+| 1.7-18 | 2026-10-31 | • Current version<br>• Added `stratify` and `sampleIds` to `tune.control()`, `tune()`, `tune_mc()`, `svm_mc()` (and `svm_mc.default`) and the new shared helper `.svm_mc_assign_folds()`, making the inner-tuning CV and the final-model CV in `svm_mc()` non-leakage-capable: **stratified** for classification (no single-class fold) and **group-aware** for repeated-measures / repeated samples (rows sharing a `sampleIds` are never split across folds; classification is group-level stratified, regression is variance-minimising greedy).<br>• Backward compatible: the default (`stratify = FALSE`, `sampleIds = NULL`) reproduces the legacy contiguous `cut(1:n, breaks = k)` folds exactly (no RNG on that path), so unstratified results are unchanged; serial (`n_cores <= 1`, via `tune()`) and parallel (`n_cores > 1`, `tune_mc()`) draw identical folds under a fixed seed<br>• Group-aware CV can inflate RMSE / lower relative to sample-level CV — that is the correct non-leakage estimate, not a bug<br>• Fixed `sampleIds` misalignment after NA removal in the CV preprocessing: the removed-row indices were read from the `na.action` attribute of the plain input matrix (which never carries it, so the filter never fired), leaving `sampleIds` longer than `x` and shifted by one after the first NA. They are now taken from the `na.omit` data-frame result, and from `complete.cases` in the one-classification branch<br>• `Version` and `DESCRIPTION` metadata updated |
+| 1.7-17-2-20260824 | 2026-08-24 | • Added a quantitative `tune_mc()` assessment to the Performance section (measured benchmarks: a 24-combination grid with `n = 4000`, 10 features, 5-fold CV; up to ~5.9× speed-up at 8 cores on a 12-core machine)<br>• Converted the version log Notes to bullet points<br>• `Version` and `DESCRIPTION` metadata updated |
+| 1.7-17-2-20260823 | 2026-08-23 | • Added `tune_mc()`, a multicore variant of `tune()` that parallelises the parameter grid via `parallel::mclapply` (one process per parameter combination), mirroring `svm_mc`<br>• `Version` and `DESCRIPTION` metadata updated |
+| 1.7-17-1-20260823 | 2026-08-23 | • `Version` and `DESCRIPTION` metadata updated |
+| 1.7-17-1-20260822v3 | 2026-08-22 | • README rewritten to reflect C-level OpenMP prediction (no R row-chunking)<br>• C indentation normalised and comments added in the `svmpredict` loops and the `svm.cpp` `G` / `G_bar` loops<br>• Tarball filename corrected<br>• `man/svm_mc.Rd` `\emdash` macro fixed |
+| 1.7-17-1-20260822 | 2026-08-22 | • Initial multicore implementation: `svm_mc()` (parallel k-fold CV via `parallel::mclapply`) and `predict.svm_multicore()` (C-level OpenMP)<br>• Added `#pragma omp` parallelism in `src/Rsvm.c` (`svmpredict` per-row loops) and `src/svm.cpp` (SMO per-iteration gradient / `G_bar` updates and RBF `x_square` pre-compute) |
 | 1.7-17 | 2025-12-18 | • Upstream `e1071` base (this fork's starting point)<br>• Full upstream history in `inst/NEWS.Rd` |
 
 ## License

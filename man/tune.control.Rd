@@ -10,7 +10,8 @@ tune.control(random = FALSE, nrepeat = 1, repeat.aggregate = mean,
 sampling = c("cross", "fix", "bootstrap"), sampling.aggregate = mean,
 sampling.dispersion = sd,
 cross = 10, fix = 2/3, nboot = 10, boot.size = 9/10, best.model = TRUE,
-performances = TRUE, error.fun = NULL)
+performances = TRUE, error.fun = NULL,
+stratify = FALSE, sampleIds = NULL)
 }
 \arguments{
   \item{random}{if an integer value is specified, \code{random}
@@ -44,7 +45,28 @@ performances = TRUE, error.fun = NULL)
     predicted values. If \code{NULL}, the misclassification error is used
     for categorical predictions and the mean squared error for numeric
     predictions.}
-}
+  \item{stratify}{logical. If \code{TRUE} and the response \code{y} is a
+    factor, the cross-validation folds are built by stratification on the
+    class level: within each level the members are spread across the folds
+    so every fold keeps the overall class proportion (each level's
+    per-fold count is within \eqn{\pm 1} of
+    \eqn{\lfloor n_{\mathrm{level}}/k \rfloor}). This prevents
+    single-class folds on imbalanced data. Only used for
+    \code{sampling = "cross"}; ignored otherwise. Default is \code{FALSE},
+    which reproduces the legacy contiguous \code{cut(1:n, breaks = k)}
+    split exactly (so unstratified results are unchanged).}
+  \item{sampleIds}{optional vector of group / repeated-measures identifiers,
+    one per row, with \code{length} equal to the number of observations.
+    When supplied (overrides \code{stratify}), the cross-validation folds
+    are group-aware: rows sharing an id are never split across folds.
+    For classification the groups are assigned fold-wise in a
+    group-level stratified manner (per-class proportion balanced); for
+    regression a variance-minimising greedy assignment of group means is
+    used, falling back to a random group assignment when there are fewer
+    groups than folds. A \code{warning} is issued if the number of unique
+    ids is below \code{cross}; for classification a \code{stop} is raised
+    if rows sharing an id carry more than one class label.}
+ }
 \value{
   An object of class \code{"tune.control"} containing all the above
   parameters (either the defaults or the user specified values).
