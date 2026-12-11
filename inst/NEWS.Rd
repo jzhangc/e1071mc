@@ -2,6 +2,24 @@
 \title{News for Package \pkg{e1071}}
 \newcommand{\cpkg}{\href{https://CRAN.R-project.org/package=#1}{\pkg{#1}}}
 
+\section{Changes in version 1.7-19}{
+\itemize{
+     \item BUG FIX: \code{.svm_mc_group_folds_greedy()} (group-aware
+       regression fold assignment) could leave folds \emph{empty} when fewer
+       than \code{k} groups had positive mean response: once a fold's running
+       sum went negative, \code{which.min()} kept re-selecting that fold for
+       every remaining group, leaving zero-sum folds unassigned. The empty
+       fold then became a 0-row training set in \code{tune()}
+       (\code{perm.ind[-integer(0)]} evaluates to \code{integer(0)}),
+       \code{svm(numeric(0))} yielded \code{tot.nSV = 0} and
+       \code{predict.svm()} threw \code{"Model is empty!"}. A coverage
+       repair now moves the least balance-impacting group (smallest
+       \code{|mean|}) from the most loaded fold into each empty fold; it only
+       triggers when the greedy pass actually left a fold empty, so all
+       previously working assignments are bit-identical. Found via the
+       git_nmt_commandline regression-connectivity leakage canary (RG3R).
+     }
+ }
 \section{Changes in version 1.7-18}{
 \itemize{
      \item add \code{stratify} and \code{sampleIds} to

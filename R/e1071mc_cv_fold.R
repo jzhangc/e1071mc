@@ -13,8 +13,10 @@
 #          proportions (ports RBioFS .assign_group_folds_stratified).
 #        - regression: variance-minimising greedy group assignment (largest group
 #          means first, each to the current least-loaded fold; ports RBioFS
-#          .assign_group_folds_simple), falling back to a random group
-#          assignment when there are fewer groups than folds.
+#          .assign_group_folds_simple), with a coverage repair that guarantees
+#          every fold is non-empty when there are at least k groups (2026-12-10
+#          empty-fold fix; see .svm_mc_group_folds_greedy), falling back to a
+#          random group assignment when there are fewer groups than folds.
 #   2. stratify = TRUE and y is a factor (class-balanced CV): within each level
 #      the members are spread across folds so every level's per-fold count is
 #      within +/-1 of floor(count / k).  This prevents a single-class fold,
@@ -167,6 +169,16 @@
 # descending order of group-mean response; each is placed in the fold whose
 # running sum is currently smallest, which minimises the spread of fold means.
 # Ports RBioFS .assign_group_folds_simple.
+# Coverage repair (2026-12-10): with signed group means the greedy pass is not
+# coverage-guaranteeing -- once a fold's running sum goes negative,
+# which.min() keeps re-selecting that same fold for every remaining group, so
+# folds still at sum 0 can stay UNASSIGNED (empty folds).  An empty fold then
+# becomes a 0-row training set in tune() (perm.ind[-integer(0)] == integer(0)),
+# svm(numeric(0)) yields tot.nSV = 0 and predict.svm() throws
+# "Model is empty!".  The repair below only triggers when the greedy pass
+# actually left a fold empty (observed ~0.9% of calls at 29 groups / k = 10
+# with N(0,1) group means), so assignments that previously worked -- and all
+# runs with at least k positive group means -- are bit-identical.
 # Returns an integer vector named by group (length == number of groups).
 #
 .svm_mc_group_folds_greedy <- function(groups, group_mean_y, k) {
@@ -178,6 +190,19 @@
         bf <- which.min(fold_sums)
         fold_grp[idx]  <- bf
         fold_sums[bf]  <- fold_sums[bf] + group_mean_y[idx]
+    }
+    # coverage repair: move the least balance-impacting group (smallest |mean|)
+    # from the most loaded fold into each empty fold.  Called only when
+    # length(groups) >= k, so enough groups exist to fill every empty fold.
+    counts <- tabulate(fold_grp, nbins = k)
+    empty  <- which(counts == 0L)
+    for (ef in empty) {
+        src     <- which.max(counts)
+        members <- which(fold_grp == src)
+        take    <- members[which.min(abs(group_mean_y[members]))]
+        fold_grp[take] <- ef
+        counts[src]    <- counts[src] - 1L
+        counts[ef]     <- counts[ef] + 1L
     }
     fold_grp
 }
