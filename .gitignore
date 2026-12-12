@@ -4,9 +4,8 @@ results
 .DS_Store
 .vscode
 log
-AGENTS.md
 prompts.md
-*session_*
+# Session notes are tracked under doc/sessions/ as session-YYYYMMDD-topics.md
 
 # Object files
 *.o
