@@ -5,7 +5,7 @@ results
 .vscode
 log
 prompts.md
-# Session notes are tracked under doc/sessions/ as session-YYYYMMDD-topics.md
+# Session notes are tracked under docs/sessions/ as session-YYYYMMDD-topics.md
 
 # Object files
 *.o
