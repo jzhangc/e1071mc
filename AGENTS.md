@@ -22,13 +22,13 @@ No custom build, lint, or typecheck config exists in this repo. Use the standard
    - `Rsvm.c` + `svm.cpp`/`svm.h` — stock libsvm (C++). `svm.cpp` is the ported libsvm; the C entry glue (`R_svmtrain`, `R_svmpredict`, `R_svmwrite`) is in `Rsvm.c`.
    - `cmeans.c`, `cshell.c`, `floyd.c` — clustering / shortest-path.
    - `init.c` registers the C routines via `CEntries[]`: `cmeans`, `cshell`, `e1071_floyd`, `svmpredict`, `svmtrain`, `svmwrite`, `ufcl`. Any new C entry point must be added here (and to the matching `R/.R` call to `.C(...)`).
-- `man/` — generated `.Rd` help; `inst/NEWS.Rd` — changelog; `vignettes/` and `inst/doc/` — knitr/Rnw vignettes (built outputs like `*.pdf`/`*.html` are gitignored).
+- `man/` — generated `.Rd` help; `inst/NEWS.Rd` — changelog; `vignettes/` — knitr/Rnw vignette sources (built outputs like `*.pdf`/`*.html` are gitignored; built PDFs are kept under `docs/`).
 
 ## Conventions / gotchas
 
 - Package identity is `e1071` (DESCRIPTION), not the directory name `e1071-multicore`.
-- `.gitignore` ignores `prompts.md` (and build artifacts) but **no longer ignores `AGENTS.md` or session notes** — `AGENTS.md` and `doc/sessions/*.md` are tracked and committed. `prompts.md` remains a near-empty scratch file.
-- Documentation lives in `doc/`. Session notes and summaries go in `doc/sessions/`, named `session-YYYYMMDD-topics.md` (`YYYYMMDD` = session date, topics = underscore-separated main topics, e.g. `session-20260823-tune_mc_multicore.md`).
+- `.gitignore` ignores `prompts.md` (and build artifacts) but **no longer ignores `AGENTS.md` or session notes** — `AGENTS.md` and `docs/sessions/*.md` are tracked and committed. `prompts.md` remains a near-empty scratch file.
+- Documentation lives in `docs/`. Session notes and summaries go in `docs/sessions/`, named `session-YYYYMMDD-topics.md` (`YYYYMMDD` = session date, topics = underscore-separated main topics, e.g. `session-20260823-tune_mc_multicore.md`).
 - Branches: `master`, `nightly` (current), `beta`.
    - `master` — development; the mainline.
    - `nightly` — nightly builds; tracks `origin/nightly`.
