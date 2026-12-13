@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-The **`e1071`** R package (see `DESCRIPTION`, `Package: e1071`, v1.7-17) — CRAN package for latent class analysis, fuzzy clustering, SVMs, and misc stats. The compiled C/C++ core is a port of libsvm plus custom clustering/shortest-path routines, all linked through `src/init.c`.
+The **`e1071`** R package (see `DESCRIPTION`, `Package: e1071`, v1.7-19) — CRAN package for latent class analysis, fuzzy clustering, SVMs, and misc stats. The compiled C/C++ core is a port of libsvm plus custom clustering/shortest-path routines, all linked through `src/init.c`.
 
 There is **no `README.md`** in the repo; start from `DESCRIPTION`, `NAMESPACE`, and `inst/NEWS.Rd`.
 
@@ -11,7 +11,7 @@ There is **no `README.md`** in the repo; start from `DESCRIPTION`, `NAMESPACE`, 
 No custom build, lint, or typecheck config exists in this repo. Use the standard R toolchain:
 
 - Install from source: `R CMD INSTALL .`
-- Full check: `R CMD build . && R CMD check e1071_1.7-17.tar.gz`
+- Full check: `R CMD build . && R CMD check e1071_1.7-19.tar.gz`
 - Run the test script: it is **not testthat** — `tests/clustering.R` is a plain script, run with `Rscript tests/clustering.R`. It needs the package installed first.
 - No `src/Makevars` / `Makevars.win` exists; the C/C++ builds with R's default flags.
 
@@ -34,5 +34,6 @@ No custom build, lint, or typecheck config exists in this repo. Use the standard
    - `nightly` — nightly builds; tracks `origin/nightly`.
    - `beta` — beta releases; tracks `origin/beta`. Branched from `master` (was created from `master` tip `d2fe15e`); cut beta releases from here.
    - The old `parallel` branch was deleted (local and `origin`); its content was already merged into `master`.
+- Versioning convention: `master` and `beta` use `A.A-AA` (no date suffix); `nightly` uses `A.A-AA-YYYYMMDD`, where `YYYYMMDD` is the date of the commit that sets/bumps the version (e.g. `1.7-19-20261212`). Refresh the date suffix whenever nightly's version is bumped. Current versions: `master` `1.7-19`, `beta` `1.7-19`, `nightly` `1.7-19-20261212`.
 - `svm.default`/`predict.svm` support sparse input via `SparseM` (`matrix.csr`); `SparseM`/`Matrix` are `Suggests`, loaded on demand.
 - Kernel names are passed as strings (`"radial"`, `"linear"`, `"polynomial"`, `"sigmoid"`) and mapped to int codes in `svm.R`; kernel/type int codes in the C code follow `svm.h`/`Rsvm.c`, not the README.
