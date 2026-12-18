@@ -2,6 +2,24 @@
 \title{News for Package \pkg{e1071}}
 \newcommand{\cpkg}{\href{https://CRAN.R-project.org/package=#1}{\pkg{#1}}}
 
+\section{Changes in version 1.7-20}{
+\itemize{
+     \item BUG FIX: group-aware cross-validation (\code{sampleIds} in
+       \code{svm_mc()} / \code{svm_mc.default()}) could leave a test fold
+       \emph{empty} when the number of unique groups is of the same order
+       as \code{cross} (per-class round-robin in classification when a
+       class has fewer groups than folds; random group assignment in
+       regression when there are fewer groups than folds). \code{one.fold}
+       then called \code{predict.svm()} on a 0-row matrix, which threw
+       \code{"'names' attribute [2] must be the same length as the vector
+       [0]"}, surfacing as \code{"$ operator is invalid for atomic
+       vectors"} under \code{mclapply}. Empty folds are now detected in
+       \code{.svm_mc_cross_validate()} before dispatch, warned about once,
+       skipped, and reported as \code{NA} per fold; the aggregate
+       accuracy / MSE are unchanged (every row is still evaluated exactly
+       once). Found via the git_nmt_commandline Phase 2 canary GC3 / D-12.
+     }
+ }
 \section{Changes in version 1.7-19}{
 \itemize{
      \item BUG FIX: \code{.svm_mc_group_folds_greedy()} (group-aware

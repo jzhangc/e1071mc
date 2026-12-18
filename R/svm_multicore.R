@@ -271,11 +271,42 @@ function (x, y, type.res, scale, kernel, degree, gamma, coef0,
           }
       }
 
+    # Group-aware / stratified assignment can leave a test fold empty
+    # (per-class round-robin when a class has fewer groups than `cross`;
+    # random group assignment when there are fewer groups than folds).
+    # Detect them in the parent (deterministic warning, identical on the
+    # serial and parallel paths), skip training/prediction for those folds,
+    # and report NA per fold so the results vector stays aligned with fold
+    # ids.  Every row still belongs to exactly one non-empty fold, so the
+    # aggregates below are unchanged (sum of per-fold ntest == n).
+    fold.tab <- tabulate(fold.id, nbins = cross)
+    active   <- which(fold.tab > 0L)
+    empty.f  <- which(fold.tab == 0L)
+    if (length(empty.f) > 0L)
+        warning("cross-validation fold(s) ",
+                paste(empty.f, collapse = ", "),
+                " are empty under the current fold assignment; reported as",
+                " NA and excluded from the aggregate.", call. = FALSE)
+
     if (n_cores > 1L)
-        res <- mclapply(seq_len(cross), one.fold,
-                        mc.cores = n_cores, mc.set.seed = TRUE)
+        res.active <- mclapply(active, one.fold,
+                               mc.cores = n_cores, mc.set.seed = TRUE)
     else
-        res <- lapply(seq_len(cross), one.fold)
+        res.active <- lapply(active, one.fold)
+
+    res <- vector("list", cross)
+    res[active] <- res.active
+    if (length(empty.f) > 0L) {
+        # Aggregate-compatible NA placeholders with the same shape as
+        # one.fold's return value: contribute zero to every total and NA
+        # to the per-fold results vector.
+        na.fold <- if (type.i > 2)
+            list(mse = NA_real_, ntest = 0L, sumv = 0, sumy = 0,
+                 sumvv = 0, sumyy = 0, sumvy = 0, total_error = 0)
+        else
+            list(acc = NA_real_, correct = 0L, ntest = 0L)
+        res[empty.f] <- rep(list(na.fold), length(empty.f))
+    }
 
     if (type.i > 2) {
         total_error <- sum(vapply(res, function (r) r$total_error, numeric(1)))

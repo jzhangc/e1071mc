@@ -82,7 +82,14 @@ cross-validation folds and predictions in parallel using
       sharing an id are never split across folds (classification uses a
       group-level stratified assignment, regression a variance-minimising
       greedy assignment of group means). \code{NA}s in \code{x} are removed
-      first and \code{sampleIds} is aligned to the kept rows.}
+      first and \code{sampleIds} is aligned to the kept rows.  If the
+      group-aware assignment leaves a test fold \emph{empty} (e.g. a class
+      with fewer groups than \code{cross} folds, or fewer groups than
+      folds in regression), a warning is issued, the empty folds are
+      skipped, and \code{NA} is reported for them in \code{accuracies}
+      (classification) or \code{MSE} (regression); the aggregate
+      \code{tot.accuracy} / \code{tot.MSE} are unaffected.  Use
+      \code{na.rm = TRUE} when averaging the per-fold values.}
     \item{n_cores}{the number of parallel workers to use. Defaults to
       \code{detectCores() - 1} from package \pkg{parallel}. A value
       \code{<= 1} disables parallelism (results are then computed exactly as by
