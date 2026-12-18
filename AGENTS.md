@@ -22,7 +22,7 @@ No custom build, lint, or typecheck config exists in this repo. Use the standard
    - `Rsvm.c` + `svm.cpp`/`svm.h` — stock libsvm (C++). `svm.cpp` is the ported libsvm; the C entry glue (`R_svmtrain`, `R_svmpredict`, `R_svmwrite`) is in `Rsvm.c`.
    - `cmeans.c`, `cshell.c`, `floyd.c` — clustering / shortest-path.
    - `init.c` registers the C routines via `CEntries[]`: `cmeans`, `cshell`, `e1071_floyd`, `svmpredict`, `svmtrain`, `svmwrite`, `ufcl`. Any new C entry point must be added here (and to the matching `R/.R` call to `.C(...)`).
-- `man/` — generated `.Rd` help; `inst/NEWS.Rd` — changelog; `vignettes/` — knitr/Rnw vignette sources (built outputs like `*.pdf`/`*.html` are gitignored; built PDFs are kept under `docs/`).
+- `man/` — generated `.Rd` help; `inst/NEWS.Rd` — changelog; `vignettes/` — knitr/Rnw vignette sources; `inst/doc/` — built vignette outputs (`*.pdf`, `.R`; required for `R CMD INSTALL` to succeed, do not remove).
 
 ## Conventions / gotchas
 
