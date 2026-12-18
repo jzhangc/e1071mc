@@ -353,8 +353,10 @@ would outweigh the parallel work).
 
 ```sh
 R CMD build .
-R CMD check e1071mc_1.7-17-1-20260822.tar.gz
+R CMD check e1071mc_1.7-20-20261218.tar.gz
 R CMD INSTALL .
+Rscript tests/clustering.R   # clustering regression script (needs the install)
+Rscript tests/svm_mc_cv.R    # svm_mc CV regression script (1.7-20+)
 ```
 
 The following checks are what to verify after a build:
@@ -369,6 +371,10 @@ The following checks are what to verify after a build:
 - Regression (`type = "eps-regression"` and `"nu-regression"`) and
   all classification modes (C, nu, one-class) train and predict
   correctly.
+- Group-aware CV (`sampleIds`) that leaves a test fold empty warns once
+  and reports `NA` for that fold in `accuracies` / `MSE`, with the
+  aggregate `tot.accuracy` / `tot.MSE` unchanged (average per-fold
+  values with `na.rm = TRUE`).
 
 ## Version Log
 
